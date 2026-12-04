@@ -20,7 +20,7 @@ function ()
                     :class => "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono db-muted",
                     Span("December 4, 2026"),
                     Span("·"),
-                    Span("10 min read"),
+                    Span("16 min read"),
                     Span("·"),
                     Span("Julia · WebAssembly · Benchmarks"),
                 ),
@@ -29,12 +29,12 @@ function ()
                     A(
                         :href => site_href("/blog/therapy-wasmgc-fullstack"),
                         :class => "no-underline hover:text-[var(--accent)] transition-colors",
-                        "Julia with WasmGC Now Has the Fastest Full-Stack Web Framework in the World*",
+                        "Therapy.jl: Compiling Pure-Julia Web Islands, Notebooks, and Plots to WasmGC",
                     ),
                 ),
                 P(
                     :class => "db-body text-[15px]",
-                    "Fastest compared with major full-stack frameworks on standard table and page-load benchmarks, and tied with hand-written vanilla JavaScript, with an immediate disclaimer that it is roughly a week old and tested on simple apps. How Therapy.jl, WasmTarget.jl, Snapshot.jl, and WasmMakie.jl fit together, what the numbers actually show, and where mature JavaScript frameworks still win.",
+                    "How Therapy.jl, WasmTarget.jl, Snapshot.jl, and WasmMakie.jl compile pure-Julia reactive islands to WebAssembly Garbage Collection (WasmGC). Full Chromium 149 keyed-table, server-side rendering (SSR), and stress-test benchmarks alongside vanillajs, SolidJS, Svelte 5, Vue 3, Leptos, React 19, Astro 5, and Qwik 1.12, plus where mature JavaScript and linear-memory WebAssembly stacks still win.",
                 ),
                 Div(
                     :class => "pt-1",
