@@ -18,7 +18,7 @@ function ()
                 :class => "py-8 border-b border-[var(--hairline)] space-y-3",
                 Div(
                     :class => "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono db-muted",
-                    Span("December 3, 2026"),
+                    Span("December 4, 2026"),
                     Span("·"),
                     Span("10 min read"),
                     Span("·"),
