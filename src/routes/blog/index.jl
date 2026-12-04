@@ -34,7 +34,7 @@ function ()
                 ),
                 P(
                     :class => "db-body text-[15px]",
-                    "*Intentionally hyperbolic headline, with the full caveat right up front. On Chromium 149 keyed-table and single-island benchmarks, pure-Julia Therapy.jl matches vanilla JavaScript on frame time (1.06x), stays at 3.51 MB of V8 managed heap at 10,000 rows, and ships a 2.63 KB counter page, alongside live embedded Pluto notebooks (Snapshot.jl) and interactive 3D Canvas2D plots (WasmMakie.jl).",
+                    "*Intentionally hyperbolic headline, with the honest caveat right up front. On Chrome table and page-load benchmarks, pure-Julia Therapy.jl matches hand-written JavaScript on response time (1.06x), uses a third of the browser-engine memory of SolidJS at 10,000 rows (3.51 MB), and loads a single-counter page in 2.63 KB, alongside live Pluto notebooks (Snapshot.jl) and interactive 3D plots (WasmMakie.jl).",
                 ),
                 Div(
                     :class => "pt-1",
