@@ -126,8 +126,11 @@ let
                         ),
                     ),
                     Div(
-                        :class => "max-w-3xl",
-                        VesselTree3D(),
+                        :class => "db-notebook-shell px-4 sm:px-7 py-6",
+                        Div(
+                            :class => "max-w-3xl mx-auto",
+                            VesselTree3D(),
+                        ),
                     ),
                 ),
 
