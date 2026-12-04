@@ -353,7 +353,7 @@ document.addEventListener('therapy:navigate',init);
                     ),
                     Div(
                         :class => "flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-mono db-muted",
-                        Span("NIH F31 (1F31HL189241)"),
+                        Span("NIH F31"),
                         Span("·"),
                         A(
                             :href => "mailto:djblack@uci.edu",
