@@ -841,7 +841,7 @@ document.addEventListener('click',function(e){
                         :class => "space-y-4",
                         P(
                             :class => "db-body text-[15px] leading-relaxed",
-                            Strong(:class => "text-[var(--text)]", "* Yes, that headline is intentionally tongue-in-cheek. "),
+                            Strong(:class => "text-[var(--text)]", "* Yes, that headline is intentionally hyperbolic. "),
                             "Do not take \"fastest in the world\" too seriously: Therapy.jl's compiled WebAssembly Garbage Collection (WasmGC) architecture is roughly a week old, has almost no external users, and is nowhere near replacing React, Svelte, or SolidJS for production web teams. We only ran synthetic client benchmarks in Chromium 149 on one Apple Silicon Mac (no server-throughput tests, no Firefox or Safari, no minimal micro-libraries, and no head-to-head runs compared with other WasmGC frameworks). Even inside our own tests, Astro 5 + Svelte 5 won localhost page-load latency, while SolidJS and Svelte 5 shipped smaller 10,000-row table bundles.",
                         ),
                         P(
