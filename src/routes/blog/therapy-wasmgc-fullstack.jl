@@ -208,7 +208,7 @@ let
         (
             test = "Dynamic Runtime Reactive Graphs",
             peer = "SolidJS: 1,000-node dynamic chain in 66.8 ms",
-            therapy = "Static compile-time graphs only (130+ effects tested)",
+            therapy = "Static compile-time graphs only (up to 130 effects tested)",
             note = "Therapy.jl compiles reactive dependencies ahead of time, so signals cannot be spawned inside arbitrary runtime loops.",
         ),
     ]
@@ -644,7 +644,7 @@ let
 
   <rect x="312" y="88" width="254" height="58" rx="5" fill="var(--surface)" stroke="var(--hairline-strong)" stroke-width="1.15"/>
   <text x="326" y="111" font-size="12.5" font-weight="600" fill="var(--text)">Therapy.jl Server &amp; SSR</text>
-  <text x="326" y="130" font-size="10" font-family="var(--font-mono)" fill="var(--text-3)">Oxygen.jl · Astro View Transitions</text>
+  <text x="326" y="130" font-size="10" font-family="var(--font-mono)" fill="var(--text-3)">Oxygen-style HTTP · View Transitions</text>
 
   <rect x="626" y="88" width="230" height="58" rx="5" fill="var(--surface)" stroke="var(--hairline-strong)" stroke-width="1.15"/>
   <text x="640" y="111" font-size="12.5" font-weight="600" fill="var(--text)">Instant Static HTML</text>
@@ -680,7 +680,7 @@ let
   <!-- Lane 2 Column 2 (compiler focal card) -->
   <rect x="312" y="196" width="254" height="168" rx="5" fill="var(--surface)" stroke="var(--text)" stroke-width="1.4"/>
   <text x="326" y="221" font-size="13" font-weight="700" fill="var(--text)">WasmTarget.jl Compiler</text>
-  <text x="326" y="244" font-size="11.5" fill="var(--text-2)">1. Traces static dependency graph</text>
+  <text x="326" y="244" font-size="11.5" fill="var(--text-2)">1. Julia type inference &amp; overlays</text>
   <text x="326" y="263" font-size="11.5" fill="var(--text-2)">2. Emits compact WasmGC binary</text>
   <text x="326" y="282" font-size="11.5" fill="var(--text-2)">3. Optimizes with wasm-opt</text>
   <line x1="326" y1="299" x2="552" y2="299" stroke="var(--hairline-strong)" stroke-width="1"/>
@@ -1193,7 +1193,7 @@ end""",
                             Strong(:class => "text-[var(--text)]", "Pluto notebooks and Makie plots on the same compiler. "),
                             "Snapshot.jl inspects a Pluto notebook's dependency graph, extracts the cells downstream of ",
                             Code(:class => "db-code", "@bind"),
-                            " controls, compiles them to WasmGC, and answers Pluto's slider-server protocol locally inside the browser. WasmMakie.jl implements CairoMakie's ",
+                            " controls, compiles them to WasmGC, and answers Pluto's slider-server protocol locally inside the browser. WasmMakie.jl implements Makie's ",
                             Code(:class => "db-code", "Figure"),
                             ", ",
                             Code(:class => "db-code", "Axis"),
@@ -1249,7 +1249,7 @@ end""",
                         Code(:class => "db-code", "verify_keyed_compliance.mjs"),
                         " checks all 9 operations in Chromium and verifies strict keyed ",
                         Code(:class => "db-code", "<tr>"),
-                        " identity (swapping rows moves the exact physical DOM nodes, partial updates recreate zero rows, and replacing 1,000 rows with new IDs allocates fresh nodes rather than recycling old ones). Row labels are freshly concatenated runtime Julia strings with no static lookup table. Second, a permanent seeded differential fuzzer runs 480 randomized mutations, including multibyte emoji strings and full shuffles, compared with a reference Julia model. We report both the general per-row build (",
+                        " identity (swapping rows moves the exact physical DOM nodes, partial updates recreate zero rows, and replacing 1,000 rows with new IDs allocates fresh nodes rather than recycling old ones). Row labels are freshly concatenated runtime Julia strings with no static lookup table. Second, a permanent seeded differential fuzzer runs 240 randomized mutations per variant (480 total across batched and per-row builds), including multibyte emoji strings and full shuffles, compared with a reference Julia model. We report both the general per-row build (",
                         Code(:class => "db-code", "--no-batch"),
                         ") and batched builds so readers can verify that performance comes from the architecture rather than benchmark-specific packing.",
                     ),
@@ -1291,14 +1291,20 @@ end
     ))
 end""",
                         "julia",
-                        "benchmarks/krausest_island.jl (excerpt)",
+                        "benchmarks/krausest_island.jl (simplified)",
                     ),
                     P(
                         :class => "db-body text-[15px] leading-relaxed",
-                        "Embedding an interactive Pluto notebook inside a route takes one function call, without an iframe wrapper, while sharing the page's CSS theme tokens:",
+                        "After ",
+                        Code(:class => "db-code", "Snapshot.jl"),
+                        " exports a notebook into a static HTML fragment and neighboring ",
+                        Code(:class => "db-code", ".islands/"),
+                        " directory at build time, mounting it inside a route takes a thin helper component (",
+                        Code(:class => "db-code", "src/components/SnapshotNotebook.jl"),
+                        " in this site), without an iframe wrapper, while sharing the page's CSS theme tokens:",
                     ),
                     code_box(
-                        """# Inside any Therapy.jl route (for example, src/routes/software/index.jl)
+                        """# Inside a Therapy.jl route using this site's SnapshotNotebook helper
 SnapshotNotebook(
     joinpath(nb_dir, "basissim_ct_physics.fragment.html");
     assets_base = "/notebooks-static",
@@ -1486,7 +1492,7 @@ SnapshotNotebook(
                         Code(:class => "db-code", "Cache-Control: no-store"),
                         "). Therapy.jl transferred ",
                         Strong(:class => "text-[var(--text)]", "2.63 KB"),
-                        " gzipped in total (0.79 KB HTML plus 1.83 KB for the loader and 0.53 KB Counter ",
+                        " gzipped in total (0.79 KB HTML plus 1.83 KB combined for the loader and the 0.53 KB Counter ",
                         Code(:class => "db-code", ".wasm"),
                         "), which is 3.6x smaller than Astro 5 + Preact (9.44 KB), 3.8x smaller than Astro 5 + SolidJS (10.09 KB), 5.9x smaller than Astro 5 + Svelte 5 (15.43 KB), and 9.1x smaller than Qwik 1.12 including its prefetched runtime (23.87 KB).",
                     ),
@@ -1697,7 +1703,7 @@ SnapshotNotebook(
                             :class => "db-link",
                             "Kilua",
                         ),
-                        ", and MoonBit targets WasmGC and JS String Builtins for compact full-stack frameworks such as Rabbita and Chai. We did not benchmark Therapy.jl head-to-head against Jaspr, Kilua, or MoonBit frameworks in this post, so these results cannot claim Therapy.jl is faster than every other WasmGC stack. The broader pattern across all of these projects is the same: WasmGC and JS String Builtins are making non-JavaScript web frontends practical without multi-megabyte runtimes, letting each language ecosystem bring its own libraries to the browser.",
+                        ", and MoonBit targets WasmGC and JS String Builtins alongside JavaScript across multi-target web tools such as Rabbita (which compiles browser UI to JavaScript and server entries to WebAssembly or native) and Chai (which targets both WebAssembly and JavaScript). We did not benchmark Therapy.jl head-to-head compared with Jaspr, Kilua, or MoonBit frameworks in this post, so these results cannot claim Therapy.jl is faster than every other WasmGC stack. The broader pattern across all of these projects is the same: WasmGC and JS String Builtins are making non-JavaScript web frontends practical without multi-megabyte runtimes, letting each language ecosystem bring its own libraries to the browser.",
                     ),
                     P(
                         :class => "db-body text-[15.5px] leading-relaxed",
@@ -1714,11 +1720,11 @@ SnapshotNotebook(
                             :class => "db-link",
                             "Pluto.jl",
                         ),
-                        " already uses a static, fine-grained reactive dependency graph. Pluto's ",
-                        Code(:class => "db-code", "PlutoDependencyExplorer"),
-                        " and ",
+                        " already uses a static, fine-grained reactive dependency graph. ",
+                        Code(:class => "db-code", "PlutoDependencyExplorer.jl"),
+                        " and Pluto's ",
                         Code(:class => "db-code", "MoreAnalysis"),
-                        " packages statically determine which cells define and reference each variable and partition co-dependent ",
+                        " submodule statically determine which cells define and reference each variable and partition co-dependent ",
                         Code(:class => "db-code", "@bind"),
                         " inputs into independent bond groups. That maps almost directly onto Therapy.jl's signals-and-islands architecture: each ",
                         Code(:class => "db-code", "@bind"),
@@ -1742,11 +1748,11 @@ SnapshotNotebook(
                         Code(:class => "db-code", "Snapshot.jl"),
                         " can either answer that same protocol locally from WasmGC (leaving Pluto's stock frontend untouched, and passing uncompilable bond groups straight through to a real ",
                         Code(:class => "db-code", "PlutoSliderServer.jl"),
-                        " backend) or emit lean SSR'd ",
+                        " backend) or emit lean ",
                         Code(:class => "db-code", "Therapy.jl"),
-                        " components (",
-                        Code(:class => "db-code", "export_notebook(...; therapy=true)"),
-                        ") that inherit the host site's CSS and theme tokens.",
+                        " components by default (",
+                        Code(:class => "db-code", "export_notebook(...)"),
+                        "), with cells rendered to HTML at export time alongside the same WasmGC islands while inheriting the host site's CSS and theme tokens.",
                     ),
                     H3(:class => "db-title text-lg pt-2", "Why Build a Framework in Julia in the Age of Coding Agents?"),
                     P(
@@ -1804,7 +1810,7 @@ SnapshotNotebook(
                             P(
                                 :class => "text-sm db-body leading-relaxed",
                                 Strong(:class => "text-[var(--text)]", "Smaller plotting binaries. "),
-                                "Simple UI islands compile to 0.53 to 11 KB gzipped, whereas 3D WasmMakie islands currently sit around 770 to 800 KB gzipped. Further dead-code elimination and module splitting might shrink those binaries, though full plotting code will likely stay much larger than small UI widgets.",
+                                "Simple UI islands compile to 0.53 to 11 KB gzipped, whereas 3D WasmMakie islands currently sit around 770 to 805 KB gzipped. Further dead-code elimination and module splitting might shrink those binaries, though full plotting code will likely stay much larger than small UI widgets.",
                             ),
                             P(
                                 :class => "text-sm db-body leading-relaxed",
@@ -1923,24 +1929,31 @@ julia --project=. -e 'using Pkg; Pkg.test()'""",
                         P(
                             :class => "text-sm db-body leading-relaxed",
                             Strong(:class => "text-[var(--text)]", "Versions at time of publication (December 3, 2026). "),
+                            "This site builds with ",
                             Code(:class => "db-code", "Therapy.jl"),
                             " v0.5.0 (",
-                            Code(:class => "db-code", "40ee08e"),
+                            Code(:class => "db-code", "e850d0ed"),
                             "), ",
                             Code(:class => "db-code", "WasmTarget.jl"),
-                            " v0.5.3 (",
-                            Code(:class => "db-code", "6fd28817"),
+                            " v0.7.1 (",
+                            Code(:class => "db-code", "d92f60a0"),
                             "), ",
                             Code(:class => "db-code", "Snapshot.jl"),
                             " v0.3.1 (",
-                            Code(:class => "db-code", "e2d8592"),
+                            Code(:class => "db-code", "e2d85928"),
                             "), ",
                             Code(:class => "db-code", "WasmMakie.jl"),
-                            " v0.3.0 (",
-                            Code(:class => "db-code", "cb4cc8d"),
+                            " v0.3.1 (",
+                            Code(:class => "db-code", "f945baed"),
                             "), Julia 1.12.7, and Binaryen (",
                             Code(:class => "db-code", "wasm-opt"),
-                            ") 125. Benchmarks were measured in Chromium 149.0.7827.55 on macOS arm64 (Apple Silicon) compared with upstream benchmark builds of vanillajs, SolidJS 1.9.3, Svelte 5.42.1, Vue 3.5.39, Leptos 0.7.0, React 19.0.0, Astro 5, and Qwik 1.12.",
+                            ") 130. The benchmark numbers in Section 3 were recorded on ",
+                            Code(:class => "db-code", "Therapy.jl"),
+                            " v0.4.0 (",
+                            Code(:class => "db-code", "3233323d"),
+                            ") with ",
+                            Code(:class => "db-code", "WasmTarget.jl"),
+                            " v0.7.0 in Chromium 149.0.7827.55 on macOS arm64 (Apple Silicon), compared with upstream benchmark builds of vanillajs, SolidJS 1.9.3, Svelte 5.42.1, Vue 3.5.39, Leptos 0.7.0, React 19.0.0, Astro 5, and Qwik 1.12.",
                         ),
                         P(
                             :class => "text-sm db-body leading-relaxed",
