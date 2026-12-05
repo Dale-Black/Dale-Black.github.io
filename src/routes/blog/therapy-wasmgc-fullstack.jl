@@ -751,7 +751,7 @@ let
                     Symbol("data-blog-chart-panel") => t.id,
                     :style => idx == 1 ? "display:block;flex:1;" : "display:none;flex:1;",
                     Pre(
-                        :style => "margin:0;padding:0.85rem 0.95rem;overflow-x:auto;font-size:0.75rem;line-height:1.6;font-family:var(--font-mono);background:transparent;",
+                        :style => "margin:0;padding:0.8rem 0.85rem;overflow-x:auto;font-size:0.72rem;line-height:1.58;font-family:var(--font-mono);background:transparent;",
                         Code(:class => "db-syn", RawHtml(highlight_code(t.code, t.lang))),
                     ),
                 )
@@ -767,7 +767,7 @@ let
                 Span(:class => "font-mono text-[11px] db-muted", "julia"),
             ),
             Pre(
-                :style => "margin:0;padding:0.85rem 0.95rem;overflow-x:auto;font-size:0.75rem;line-height:1.6;font-family:var(--font-mono);flex:1;background:transparent;",
+                :style => "margin:0;padding:0.8rem 0.85rem;overflow-x:auto;font-size:0.72rem;line-height:1.58;font-family:var(--font-mono);flex:1;background:transparent;",
                 Code(:class => "db-syn", RawHtml(highlight_code(therapy_code, "julia"))),
             ),
         ),
@@ -1515,10 +1515,10 @@ end""",
                     H2(:class => "db-title text-2xl sm:text-3xl", "Writing Pages, Interactive Islands, and Reactive Lists in Plain Julia"),
                     P(
                         :class => "db-body text-[15.5px] leading-relaxed",
-                        "Before looking at speed and memory numbers, it helps to compare what everyday code in Therapy.jl looks like alongside established web frameworks. Therapy.jl borrows three familiar ideas: static-first pages with opt-in islands (Astro and Next.js), fine-grained reactive signals (SolidJS and Leptos), and plain function calls for HTML elements instead of a separate template language. Click any framework tab below to compare the same two patterns side by side.",
+                        "Before looking at speed and memory numbers, it helps to compare what everyday code in Therapy.jl looks like alongside established web frameworks. Therapy.jl borrows three familiar ideas: file-based routing (Next.js), static-first pages with opt-in islands (Astro), and fine-grained reactive signals (SolidJS and Leptos), all written with plain Julia function calls instead of a separate template language. Click any framework tab below to compare two everyday patterns side by side.",
                     ),
 
-                    H3(:class => "db-title text-lg pt-1", "Pattern 1: Mixing Static HTML with One Interactive Island"),
+                    H3(:class => "db-title text-lg pt-1", "Pattern 1: Separating Static HTML from Browser Interactivity"),
                     tabbed_compare_box(
                         "ergo-island-cmp",
                         "Page and island framework comparison",
@@ -1532,7 +1532,7 @@ end""",
 import Stepper from "../components/Stepper.tsx";
 ---
 <main>
-  <div>
+  <div class="space-y-1">
     <h1>Experiment</h1>
     <p>Plain HTML, zero client code.</p>
   </div>
@@ -1544,17 +1544,19 @@ import Stepper from "../components/Stepper.tsx";
                             ),
                             (
                                 id = "nextjs",
-                                label = "Next.js",
+                                label = "Next.js (RSC)",
                                 lang = "tsx",
-                                code = """// app/page.tsx (Server Component, zero client JS)
+                                code = """// app/page.tsx (React Server Component)
+// Keeps page code on the server, while Next.js
+// still ships the React client runtime
 import { Stepper } from "./Stepper";
 
 export default function Page() {
   return (
     <main>
-      <div>
+      <div className="space-y-1">
         <h1>Experiment</h1>
-        <p>Plain HTML, zero client code.</p>
+        <p>Plain HTML from the server.</p>
       </div>
       <Stepper init={1} />
     </main>
@@ -1568,14 +1570,14 @@ export default function Page() {
                                 id = "sveltekit",
                                 label = "SvelteKit",
                                 lang = "svelte",
-                                code = """<!-- src/routes/+page.svelte (single file, whole route hydrates) -->
+                                code = """<!-- src/routes/+page.svelte (hydrates route) -->
 <script>
   let step = \$state(1);
   let scaled = \$derived(step * 10);
 </script>
 
 <main>
-  <div>
+  <div class="space-y-1">
     <h1>Experiment</h1>
     <p>Plain HTML, zero client code.</p>
   </div>
@@ -1585,33 +1587,54 @@ export default function Page() {
 </main>""",
                             ),
                         ],
-                        "Therapy.jl (src/routes/index.jl)",
-                        """# Plain Julia function -> static HTML (0 bytes client code)
+                        "Therapy.jl (Fatou-formatted)",
+                        """# Plain Julia -> static HTML (0 bytes JS)
 function PageHeader(title::String)
-    Div(H1(title), P("Plain HTML, zero client code."))
+    Div(
+        :class => "space-y-1",
+        H1(title),
+        P("Plain HTML, zero client code."),
+    )
 end
 
-# @island -> server-rendered HTML + compiled WasmGC widget
+# @island -> compiled to WasmGC
 @island function Stepper(; init::Int = 1)
     step, set_step = create_signal(init)
     scaled = create_memo(() -> step() * 10)
     return Button(
         :on_click => () -> set_step(step() + 1),
-        "Step: ", step, " (", scaled, " ms)",
+        "Step: ",
+        step,
+        " (",
+        scaled,
+        " ms)",
     )
 end
 
-() -> MainEl(PageHeader("Experiment"), Stepper())""",
+() -> MainEl(
+    PageHeader("Experiment"),
+    Stepper(),
+)""",
                     ),
                     P(
                         :class => "db-body text-[15px] leading-relaxed",
-                        "Each framework handles the server-to-browser split differently. Astro 5 and Next.js keep static markup on the server and place interactive widgets in separate component files, while SvelteKit keeps everything in one compact file and hydrates the whole route. Therapy.jl keeps plain server functions and ",
+                        "Each framework handles the server-to-browser split differently. Astro 5 uses islands architecture: static HTML sends zero browser runtime, and interactive widgets live in separate component files. Next.js uses React Server Components rather than islands, keeping server component code off the client while still shipping the React client runtime and placing interactive widgets in separate ",
+                        Code(:class => "db-code", "\"use client\""),
+                        " files. SvelteKit keeps everything in one compact file and hydrates the whole route. Therapy.jl keeps plain server functions and ",
                         Code(:class => "db-code", "@island"),
                         " widgets together in one Julia file with no extra template syntax, compiling only the ",
                         Code(:class => "db-code", "@island"),
-                        " block to WebAssembly. The honest trade-off is that deeply nested HTML is shorter to type in JSX or ",
+                        " block to WebAssembly. Paired with ",
+                        A(
+                            :href => "https://github.com/jolars/fatou",
+                            :target => "_blank",
+                            :rel => "noopener noreferrer",
+                            :class => "db-link",
+                            "Fatou",
+                        ),
+                        " (a Rust-built Julia formatter and language server modeled on Prettier), nested element calls format automatically into clean indented trees that read much like Prettier-formatted JSX. The honest trade-off is that deeply nested markup is still slightly more compact in JSX or ",
                         Code(:class => "db-code", ".svelte"),
-                        " files than in nested Julia function calls, and Astro lets teams mix React, Svelte, and SolidJS widgets inside the same site.",
+                        " files, and Astro lets teams mix React, Svelte, and SolidJS widgets inside one site.",
                     ),
 
                     H3(:class => "db-title text-lg pt-2", "Pattern 2: Reactive Lists, Keyed Updates, and Row Selection"),
@@ -1624,17 +1647,17 @@ end
                                 label = "SolidJS",
                                 lang = "jsx",
                                 code = """function SelectableList() {
-  const [items, setItems] = createSignal(initialItems());
-  const [selected, setSelected] = createSignal(0);
-  const isSelected = createSelector(selected);
+  const [items, setItems] = createSignal(seed());
+  const [sel, setSel] = createSignal(0);
+  const isSel = createSelector(sel);
 
   return (
     <ul>
       <For each={items()}>
-        {(item) => (
-          <li classList={{ active: isSelected(item.id) }}>
-            <button onClick={() => setSelected(item.id)}>
-              {item.name}
+        {(row) => (
+          <li classList={{ active: isSel(row.id) }}>
+            <button onClick={() => setSel(row.id)}>
+              {row.name}
             </button>
           </li>
         )}
@@ -1648,15 +1671,15 @@ end
                                 label = "Svelte 5",
                                 lang = "svelte",
                                 code = """<script>
-  let items = \$state(initialItems());
-  let selected = \$state(0);
+  let items = \$state(seed());
+  let sel = \$state(0);
 </script>
 
 <ul>
-  {#each items as item (item.id)}
-    <li class:active={selected === item.id}>
-      <button onclick={() => (selected = item.id)}>
-        {item.name}
+  {#each items as row (row.id)}
+    <li class:active={sel === row.id}>
+      <button onclick={() => (sel = row.id)}>
+        {row.name}
       </button>
     </li>
   {/each}
@@ -1667,18 +1690,18 @@ end
                                 label = "React 19",
                                 lang = "jsx",
                                 code = """function SelectableList() {
-  const [items, setItems] = useState(initialItems);
-  const [selected, setSelected] = useState(0);
+  const [items, setItems] = useState(seed);
+  const [sel, setSel] = useState(0);
 
   return (
     <ul>
-      {items.map((item) => (
+      {items.map((row) => (
         <li
-          key={item.id}
-          className={selected === item.id ? "active" : ""}
+          key={row.id}
+          className={sel === row.id ? "active" : ""}
         >
-          <button onClick={() => setSelected(item.id)}>
-            {item.name}
+          <button onClick={() => setSel(row.id)}>
+            {row.name}
           </button>
         </li>
       ))}
@@ -1692,15 +1715,23 @@ end
                                 lang = "rust",
                                 code = """#[component]
 pub fn SelectableList() -> impl IntoView {
-    let (items, set_items) = signal(initial_items());
-    let (selected, set_selected) = signal(0i64);
+    let (items, _) = signal(seed());
+    let (sel, set_sel) = signal(0i64);
 
     view! {
         <ul>
-            <For each=move || items.get() key=|item| item.id let:item>
-                <li class:active=move || selected.get() == item.id>
-                    <button on:click=move |_| set_selected.set(item.id)>
-                        {item.name}
+            <For
+                each=move || items.get()
+                key=|row| row.id
+                let:row
+            >
+                <li class:active=move || {
+                    sel.get() == row.id
+                }>
+                    <button on:click=move |_| {
+                        set_sel.set(row.id)
+                    }>
+                        {row.name}
                     </button>
                 </li>
             </For>
@@ -1709,19 +1740,25 @@ pub fn SelectableList() -> impl IntoView {
 }""",
                             ),
                         ],
-                        "Therapy.jl (SelectableList.jl)",
+                        "Therapy.jl (Fatou-formatted)",
                         """@island function SelectableList()
-    items, set_items = create_signal(initial_items())
-    selected, set_selected = create_signal(Int64(0))
-    is_selected = create_selector(selected)
+    items, _ = create_signal(seed())
+    sel, set_sel = create_signal(Int64(0))
+    is_sel = create_selector(sel)
 
     return Ul(
-        For(items; key = r -> r.id) do item
+        For(items; key = r -> r.id) do row
             Li(
-                :class => BindClass(is_selected, item.id, "active", ""),
+                :class => BindClass(
+                    is_sel,
+                    row.id,
+                    "active",
+                    "",
+                ),
                 Button(
-                    :on_click => () -> set_selected(item.id),
-                    item.name,
+                    :on_click =>
+                        () -> set_sel(row.id),
+                    row.name,
                 ),
             )
         end,
@@ -1735,7 +1772,7 @@ end""",
                         ") into reactive updates automatically. React 19 uses ordinary ",
                         Code(:class => "db-code", ".map()"),
                         " calls, though updating ",
-                        Code(:class => "db-code", "selected"),
+                        Code(:class => "db-code", "sel"),
                         " re-runs the component and compares virtual elements across the list unless rows are memoized separately. Therapy.jl sits closest to SolidJS and Rust's Leptos: it pairs ",
                         Code(:class => "db-code", "create_signal"),
                         ", ",
