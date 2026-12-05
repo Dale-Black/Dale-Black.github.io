@@ -9,7 +9,11 @@ using Snapshot
 
 const NB_DIR = joinpath(@__DIR__, "notebooks")
 const OUT_DIR = joinpath(@__DIR__, "notebooks-static")
+const SHARED_FONTS = joinpath(OUT_DIR, "fonts.json")
 mkpath(OUT_DIR)
+rm(SHARED_FONTS; force = true)
+
+const ACTIVE_ENV = dirname(Base.active_project())
 
 for fname in sort(readdir(NB_DIR))
     endswith(fname, ".jl") || continue
@@ -23,6 +27,9 @@ for fname in sort(readdir(NB_DIR))
         fragment = true,
         fragment_dependencies = :host,
         assets_base = "__PI_ASSETS_BASE__",
+        optimize = :size,
+        shared_fonts_path = SHARED_FONTS,
+        env_dir = ACTIVE_ENV,
     )
     println("  Done in $(round(time() - t0; digits = 1))s -> $(OUT_DIR)")
 end

@@ -20,7 +20,7 @@ function ()
                     :class => "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono db-muted",
                     Span("December 4, 2026"),
                     Span("·"),
-                    Span("16 min read"),
+                    Span("17 min read"),
                     Span("·"),
                     Span("Julia · WebAssembly · Benchmarks"),
                 ),
@@ -34,7 +34,7 @@ function ()
                 ),
                 P(
                     :class => "db-body text-[15px]",
-                    "*Intentionally hyperbolic headline, with the honest caveat right up front. On Chrome table and page-load benchmarks, pure-Julia Therapy.jl matches hand-written JavaScript on response time (1.06x), uses a third of the browser-engine memory of SolidJS at 10,000 rows (3.51 MB), and loads a single-counter page in 2.63 KB, alongside live Pluto notebooks (Snapshot.jl) and interactive 3D plots (WasmMakie.jl).",
+                    "*Intentionally hyperbolic headline, with the honest caveat right up front. On official Chrome 158 table benchmarks (PR #2181), pure-Julia Therapy.jl v0.5.0 finishes right behind hand-written JavaScript (1.09x weighted frame time, 1.14x script CPU), matches VanillaJS on 10,000-row total browser memory (13.45 MB), runs cleanly on Safari (WebKit 26.5), and loads a single-counter page in 3.25 KB, alongside live Pluto notebooks (Snapshot.jl) and 164.5 KB interactive 3D plots (WasmMakie.jl).",
                 ),
                 Div(
                     :class => "pt-1",
