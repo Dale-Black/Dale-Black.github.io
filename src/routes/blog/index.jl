@@ -34,7 +34,7 @@ function ()
                 ),
                 P(
                     :class => "db-body text-[15px]",
-                    "*Intentionally hyperbolic headline, with the honest caveat right up front. On official Chrome 158 table benchmarks (PR #2181), pure-Julia Therapy.jl v0.5.0 finishes right behind hand-written JavaScript (1.09x weighted frame time, 1.14x script CPU), matches VanillaJS on 10,000-row total browser memory (13.45 MB), runs cleanly on Safari (WebKit 26.5), and loads a single-counter page in 3.25 KB, alongside live Pluto notebooks (Snapshot.jl) and 164.5 KB interactive 3D plots (WasmMakie.jl).",
+                    "*Intentionally hyperbolic headline, with the honest caveat right up front. On official Chrome 158 table benchmarks (PR #2181), pure-Julia Therapy.jl v0.5.0 finishes right behind hand-written JavaScript (1.09x weighted frame time, 1.14x framework code time excluding browser paint), matches VanillaJS on 10,000-row total browser memory (13.45 MB), runs cleanly on Safari (WebKit 26.5), and loads a single-counter page in 3.25 KB, alongside live Pluto notebooks (Snapshot.jl) and 164.5 KB interactive 3D plots (WasmMakie.jl).",
                 ),
                 Div(
                     :class => "pt-1",

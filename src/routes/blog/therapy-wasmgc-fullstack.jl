@@ -214,7 +214,11 @@ let
     ])
     JS_KEYWORDS = Set([
         "function", "const", "let", "var", "return", "import", "from", "export",
-        "default", "if", "else", "true", "false", "null", "undefined",
+        "default", "if", "else", "true", "false", "null", "undefined", "as",
+    ])
+    RUST_KEYWORDS = Set([
+        "pub", "fn", "let", "mut", "move", "impl", "return", "struct", "use",
+        "if", "else", "for", "in", "true", "false", "match",
     ])
 
     is_id_start(c::Char) = isletter(c) || c == '_'
@@ -370,6 +374,22 @@ let
                 write(io, tok_span("str", slice))
                 prev_char = q
                 i = j
+            elseif c == '<' && nextind(code, i) <= last_i && code[nextind(code, i)] == '!'
+                close_r = findnext("-->", code, i)
+                j = isnothing(close_r) ? nextind(code, last_i) : nextind(code, last(close_r))
+                slice = j <= last_i ? SubString(code, i, prevind(code, j)) : SubString(code, i, last_i)
+                write(io, tok_span("cmt", slice))
+                prev_char = '>'
+                i = j
+            elseif c == '$' && nextind(code, i) <= last_i && is_id_start(code[nextind(code, i)])
+                j = nextind(code, i)
+                while j <= last_i && (isletter(code[j]) || isdigit(code[j]) || code[j] == '_')
+                    j = nextind(code, j)
+                end
+                slice = j <= last_i ? SubString(code, i, prevind(code, j)) : SubString(code, i, last_i)
+                write(io, tok_span("macro", slice))
+                prev_char = 'a'
+                i = j
             elseif c == '<' && nextind(code, i) <= last_i
                 n1 = nextind(code, i)
                 c1 = code[n1]
@@ -426,7 +446,7 @@ let
                 i = j
             elseif is_id_start(c)
                 j = nextind(code, i)
-                while j <= last_i && (isletter(code[j]) || isdigit(code[j]) || code[j] == '_')
+                while j <= last_i && (isletter(code[j]) || isdigit(code[j]) || code[j] == '_' || (in_tag && brace_depth == 0 && code[j] == ':'))
                     j = nextind(code, j)
                 end
                 word = j <= last_i ? SubString(code, i, prevind(code, j)) : SubString(code, i, last_i)
@@ -437,7 +457,7 @@ let
                 elseif after_fn
                     write(io, tok_span("fn", word))
                     after_fn = false
-                elseif in_tag && brace_depth == 0 && next_c == '='
+                elseif in_tag && brace_depth == 0 && (next_c == '=' || occursin(':', word))
                     write(io, tok_span("sym", word))
                 elseif next_c == '('
                     write(io, tok_span("fn", word))
@@ -531,12 +551,152 @@ let
         return String(take!(io))
     end
 
+    function highlight_rust(code::String)
+        io = IOBuffer()
+        i = firstindex(code)
+        last_i = lastindex(code)
+        prev_char = '\0'
+        after_fn = false
+        in_tag = false
+        while i <= last_i
+            c = code[i]
+            if c == '/' && nextind(code, i) <= last_i && code[nextind(code, i)] == '/'
+                j = i
+                while j <= last_i && code[j] != '\n'
+                    j = nextind(code, j)
+                end
+                slice = j <= last_i ? SubString(code, i, prevind(code, j)) : SubString(code, i, last_i)
+                write(io, tok_span("cmt", slice))
+                prev_char = ' '
+                i = j
+            elseif c == '#' && nextind(code, i) <= last_i && code[nextind(code, i)] == '['
+                j = nextind(code, i)
+                while j <= last_i && code[j] != ']'
+                    j = nextind(code, j)
+                end
+                j = j <= last_i ? nextind(code, j) : j
+                slice = j <= last_i ? SubString(code, i, prevind(code, j)) : SubString(code, i, last_i)
+                write(io, tok_span("macro", slice))
+                prev_char = ']'
+                i = j
+            elseif c == '"'
+                j = nextind(code, i)
+                while j <= last_i
+                    cj = code[j]
+                    if cj == '\\' && nextind(code, j) <= last_i
+                        j = nextind(code, nextind(code, j))
+                    elseif cj == '"'
+                        j = nextind(code, j)
+                        break
+                    else
+                        j = nextind(code, j)
+                    end
+                end
+                slice = j <= last_i ? SubString(code, i, prevind(code, j)) : SubString(code, i, last_i)
+                write(io, tok_span("str", slice))
+                prev_char = '"'
+                i = j
+            elseif c == '<' && nextind(code, i) <= last_i
+                n1 = nextind(code, i)
+                c1 = code[n1]
+                if c1 == '/' && nextind(code, n1) <= last_i && isletter(code[nextind(code, n1)])
+                    write(io, tok_span("punct", "</"))
+                    j = nextind(code, n1)
+                    k = j
+                    while k <= last_i && (isletter(code[k]) || isdigit(code[k]))
+                        k = nextind(code, k)
+                    end
+                    tag = k <= last_i ? SubString(code, j, prevind(code, k)) : SubString(code, j, last_i)
+                    write(io, tok_span(isuppercase(first(tag)) ? "type" : "tag", tag))
+                    if k <= last_i && code[k] == '>'
+                        write(io, tok_span("punct", ">"))
+                        k = nextind(code, k)
+                    end
+                    in_tag = false
+                    prev_char = '>'
+                    i = k
+                elseif isletter(c1)
+                    write(io, tok_span("punct", "<"))
+                    k = n1
+                    while k <= last_i && (isletter(code[k]) || isdigit(code[k]))
+                        k = nextind(code, k)
+                    end
+                    tag = k <= last_i ? SubString(code, n1, prevind(code, k)) : SubString(code, n1, last_i)
+                    write(io, tok_span(isuppercase(first(tag)) ? "type" : "tag", tag))
+                    in_tag = true
+                    prev_char = 'a'
+                    i = k
+                else
+                    write(io, esc_html("<"))
+                    prev_char = '<'
+                    i = n1
+                end
+            elseif in_tag && c == '>'
+                write(io, tok_span("punct", ">"))
+                in_tag = false
+                prev_char = '>'
+                i = nextind(code, i)
+            elseif (c == '-' && nextind(code, i) <= last_i && code[nextind(code, i)] == '>') ||
+                   (c == '=' && nextind(code, i) <= last_i && code[nextind(code, i)] == '=')
+                j = nextind(code, i)
+                write(io, tok_span("op", SubString(code, i, j)))
+                prev_char = code[j]
+                i = nextind(code, j)
+            elseif isdigit(c) && !is_id_char(prev_char)
+                j = nextind(code, i)
+                while j <= last_i && (isdigit(code[j]) || isletter(code[j]))
+                    j = nextind(code, j)
+                end
+                slice = j <= last_i ? SubString(code, i, prevind(code, j)) : SubString(code, i, last_i)
+                write(io, tok_span("num", slice))
+                prev_char = '0'
+                i = j
+            elseif is_id_start(c)
+                j = nextind(code, i)
+                while j <= last_i && (isletter(code[j]) || isdigit(code[j]) || code[j] == '_' || code[j] == '!' || (in_tag && code[j] == ':'))
+                    j = nextind(code, j)
+                end
+                word = j <= last_i ? SubString(code, i, prevind(code, j)) : SubString(code, i, last_i)
+                next_c = j <= last_i ? code[j] : '\0'
+                if endswith(word, "!")
+                    write(io, tok_span("macro", word))
+                elseif word in RUST_KEYWORDS
+                    write(io, tok_span("kw", word))
+                    after_fn = (word == "fn")
+                elseif after_fn
+                    write(io, tok_span("fn", word))
+                    after_fn = false
+                elseif in_tag && (next_c == '=' || occursin(':', word))
+                    write(io, tok_span("sym", word))
+                elseif isuppercase(first(word))
+                    write(io, tok_span("type", word))
+                elseif next_c == '('
+                    write(io, tok_span("fn", word))
+                else
+                    write(io, esc_html(word))
+                end
+                prev_char = 'a'
+                i = j
+            else
+                write(io, esc_html(string(c)))
+                if !isspace(c)
+                    after_fn = false
+                end
+                prev_char = c
+                i = nextind(code, i)
+            end
+        end
+        return String(take!(io))
+    end
+
     function highlight_code(code::String, lang::String)
         l = lowercase(lang)
         if l == "julia"
             return highlight_julia(code)
-        elseif l == "jsx" || l == "tsx" || l == "js"
+        elseif l == "jsx" || l == "tsx" || l == "js" || l == "svelte" || l == "astro"
             return highlight_jsx(code)
+        elseif l == "rust" || l == "rs"
+            return highlight_rust(code)
         elseif l == "bash" || l == "sh"
             return highlight_bash(code)
         else
@@ -555,6 +715,61 @@ let
         Pre(
             :style => "margin:0;padding:0.95rem 1.05rem;overflow-x:auto;font-size:0.8rem;line-height:1.62;font-family:var(--font-mono);flex:1;background:transparent;",
             Code(:class => "db-syn", RawHtml(highlight_code(code, lang))),
+        ),
+    )
+
+    tabbed_compare_box(chart_id::String, aria_label::String, tabs::Vector, therapy_title::String, therapy_code::String) = Div(
+        :class => "grid grid-cols-1 md:grid-cols-2 gap-4",
+        :style => "align-items:stretch;",
+        Div(
+            Symbol("data-blog-chart") => chart_id,
+            :class => "blog-code-box",
+            :style => "border:1px solid var(--hairline-strong);background:var(--surface);border-radius:0.5rem;overflow:hidden;display:flex;flex-direction:column;",
+            Div(
+                :style => "padding:0.36rem 0.75rem;border-bottom:1px solid var(--hairline);background:var(--surface-2);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;",
+                Div(
+                    :role => "group",
+                    Symbol("aria-label") => aria_label,
+                    :style => "display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem;",
+                    [
+                        Button(
+                            :type => "button",
+                            Symbol("data-blog-chart-tab") => t.id,
+                            Symbol("data-lang") => t.lang,
+                            Symbol("data-active") => idx == 1 ? "true" : "false",
+                            Symbol("aria-pressed") => idx == 1 ? "true" : "false",
+                            :class => "blog-syn-tab",
+                            t.label,
+                        )
+                        for (idx, t) in enumerate(tabs)
+                    ]...,
+                ),
+                Span(Symbol("data-blog-chart-badge") => "1", :class => "font-mono text-[11px] db-muted", tabs[1].lang),
+            ),
+            [
+                Div(
+                    Symbol("data-blog-chart-panel") => t.id,
+                    :style => idx == 1 ? "display:block;flex:1;" : "display:none;flex:1;",
+                    Pre(
+                        :style => "margin:0;padding:0.85rem 0.95rem;overflow-x:auto;font-size:0.75rem;line-height:1.6;font-family:var(--font-mono);background:transparent;",
+                        Code(:class => "db-syn", RawHtml(highlight_code(t.code, t.lang))),
+                    ),
+                )
+                for (idx, t) in enumerate(tabs)
+            ]...,
+        ),
+        Div(
+            :class => "blog-code-box",
+            :style => "border:1px solid var(--hairline-strong);background:var(--surface);border-radius:0.5rem;overflow:hidden;display:flex;flex-direction:column;",
+            Div(
+                :style => "padding:0.48rem 0.9rem;border-bottom:1px solid var(--hairline);background:var(--surface-2);display:flex;justify-content:space-between;align-items:center;gap:0.75rem;",
+                Span(:class => "font-mono text-xs font-medium text-[var(--text)]", therapy_title),
+                Span(:class => "font-mono text-[11px] db-muted", "julia"),
+            ),
+            Pre(
+                :style => "margin:0;padding:0.85rem 0.95rem;overflow-x:auto;font-size:0.75rem;line-height:1.6;font-family:var(--font-mono);flex:1;background:transparent;",
+                Code(:class => "db-syn", RawHtml(highlight_code(therapy_code, "julia"))),
+            ),
         ),
     )
 
@@ -714,6 +929,9 @@ document.addEventListener('click',function(e){
   box.querySelectorAll('[data-blog-chart-panel]').forEach(function(p){
     p.style.display=(p.getAttribute('data-blog-chart-panel')===target)?'block':'none';
   });
+  var badge=box.querySelector('[data-blog-chart-badge]');
+  var lang=btn.getAttribute('data-lang');
+  if(badge&&lang)badge.textContent=lang;
 });
 })();</script>
 <style>
@@ -869,7 +1087,7 @@ document.addEventListener('click',function(e){
                         P(
                             :class => "db-body text-[15px] leading-relaxed",
                             Strong(:class => "text-[var(--text)]", "Why the result still matters. "),
-                            "Even with those caveats, a brand-new pure-Julia framework compiling to browser-native WebAssembly finished right behind hand-written JavaScript on the official Chrome 158 table benchmark (1.09x weighted response time compared with 1.04x for VanillaJS, ahead of SolidJS at 1.13x, Svelte 5 at 1.14x, C# NetWasm UI at 1.15x, Vue 3 at 1.24x, Rust Leptos at 1.26x, and React 19 at 1.41x). Looking only at the framework's own script work, Therapy.jl led the table at 1.14x (ahead of VanillaJS at 1.23x). Measuring total browser tab memory (JavaScript, WasmGC, shared page layout memory, and Rust or C# linear memory together) showed Therapy.jl at 2.33 MB for 1,000 rows and 13.45 MB for 10,000 rows, matching VanillaJS (13.21 MB) and cutting total tab memory by 32% to 57% compared with Leptos (19.73 MB), SolidJS (20.72 MB), Svelte 5 (21.10 MB), Vue 3 (29.56 MB), and React 19 (31.56 MB). On a long static article page with one interactive counter, the total download was 3.25 KB (three to five times smaller than Astro 5), and the same keyed table ran cleanly on Safari's WebKit 26.5 engine. For people who already work in Julia, this opens a practical way to publish fast interactive pages without maintaining a separate JavaScript codebase or running live servers.",
+                            "Even with those caveats, a brand-new pure-Julia framework compiling to browser-native WebAssembly finished right behind hand-written JavaScript on the official Chrome 158 table benchmark (1.09x weighted response time compared with 1.04x for VanillaJS, ahead of SolidJS at 1.13x, Svelte 5 at 1.14x, C# NetWasm UI at 1.15x, Vue 3 at 1.24x, Rust Leptos at 1.26x, and React 19 at 1.41x). Looking only at framework execution time (the framework's own code running before Chrome lays out and paints the page), Therapy.jl led the table at 1.14x (ahead of VanillaJS at 1.23x). Measuring total browser tab memory (JavaScript, WasmGC, shared page layout memory, and Rust or C# linear memory together) showed Therapy.jl at 2.33 MB for 1,000 rows and 13.45 MB for 10,000 rows, matching VanillaJS (13.21 MB) and cutting total tab memory by 32% to 57% compared with Leptos (19.73 MB), SolidJS (20.72 MB), Svelte 5 (21.10 MB), Vue 3 (29.56 MB), and React 19 (31.56 MB). On a long static article page with one interactive counter, the total download was 3.25 KB (three to five times smaller than Astro 5), and the same keyed table ran cleanly on Safari's WebKit 26.5 engine. For people who already work in Julia, this opens a practical way to publish fast interactive pages without maintaining a separate JavaScript codebase or running live servers.",
                         ),
                         P(
                             :class => "db-body text-[15px] leading-relaxed",
@@ -961,7 +1179,7 @@ end
 end
 
 # Any route composes both like ordinary Julia functions
-() -> Main(GreetingCard("Julia"), LikeButton())""", "julia"))</code></pre>
+() -> MainEl(GreetingCard("Julia"), LikeButton())""", "julia"))</code></pre>
     </div>
   </div>
 </details>"""),
@@ -1294,16 +1512,251 @@ end""",
                     :id => "results-ergonomics",
                     :class => "db-divider pt-10 scroll-mt-24 space-y-5",
                     P(:class => "db-eyebrow", "3.1 Results · Developer Ergonomics"),
-                    H2(:class => "db-title text-2xl sm:text-3xl", "From a Counter to a 10,000-Row Table and Live Notebooks in Plain Julia"),
+                    H2(:class => "db-title text-2xl sm:text-3xl", "Writing Pages, Interactive Islands, and Reactive Lists in Plain Julia"),
                     P(
                         :class => "db-body text-[15.5px] leading-relaxed",
-                        "The same component syntax from Section 2 handles the 10,000-row keyed table in our benchmarks, without manual DOM calls or a JavaScript build step. Direct ",
-                        Code(:class => "db-code", "row.id"),
-                        " references inside click handlers automatically compile to one delegated event listener on the table body, ",
-                        Code(:class => "db-code", "BindClass"),
-                        " acts as a compile-time reactive class-binding primitive recognized by the island compiler, and ",
+                        "Before looking at speed and memory numbers, it helps to compare what everyday code in Therapy.jl looks like alongside established web frameworks. Therapy.jl borrows three familiar ideas: static-first pages with opt-in islands (Astro and Next.js), fine-grained reactive signals (SolidJS and Leptos), and plain function calls for HTML elements instead of a separate template language. Click any framework tab below to compare the same two patterns side by side.",
+                    ),
+
+                    H3(:class => "db-title text-lg pt-1", "Pattern 1: Mixing Static HTML with One Interactive Island"),
+                    tabbed_compare_box(
+                        "ergo-island-cmp",
+                        "Page and island framework comparison",
+                        [
+                            (
+                                id = "astro",
+                                label = "Astro 5",
+                                lang = "astro",
+                                code = """---
+// src/pages/index.astro (static HTML by default)
+import Stepper from "../components/Stepper.tsx";
+---
+<main>
+  <div>
+    <h1>Experiment</h1>
+    <p>Plain HTML, zero client code.</p>
+  </div>
+  <Stepper client:load init={1} />
+</main>
+
+// Stepper.tsx lives in a separate Solid, Svelte,
+// or React file and hydrates on the client""",
+                            ),
+                            (
+                                id = "nextjs",
+                                label = "Next.js",
+                                lang = "tsx",
+                                code = """// app/page.tsx (Server Component, zero client JS)
+import { Stepper } from "./Stepper";
+
+export default function Page() {
+  return (
+    <main>
+      <div>
+        <h1>Experiment</h1>
+        <p>Plain HTML, zero client code.</p>
+      </div>
+      <Stepper init={1} />
+    </main>
+  );
+}
+
+// app/Stepper.tsx starts with "use client"
+// and holds useState plus the click handler""",
+                            ),
+                            (
+                                id = "sveltekit",
+                                label = "SvelteKit",
+                                lang = "svelte",
+                                code = """<!-- src/routes/+page.svelte (single file, whole route hydrates) -->
+<script>
+  let step = \$state(1);
+  let scaled = \$derived(step * 10);
+</script>
+
+<main>
+  <div>
+    <h1>Experiment</h1>
+    <p>Plain HTML, zero client code.</p>
+  </div>
+  <button onclick={() => step++}>
+    Step: {step} ({scaled} ms)
+  </button>
+</main>""",
+                            ),
+                        ],
+                        "Therapy.jl (src/routes/index.jl)",
+                        """# Plain Julia function -> static HTML (0 bytes client code)
+function PageHeader(title::String)
+    Div(H1(title), P("Plain HTML, zero client code."))
+end
+
+# @island -> server-rendered HTML + compiled WasmGC widget
+@island function Stepper(; init::Int = 1)
+    step, set_step = create_signal(init)
+    scaled = create_memo(() -> step() * 10)
+    return Button(
+        :on_click => () -> set_step(step() + 1),
+        "Step: ", step, " (", scaled, " ms)",
+    )
+end
+
+() -> MainEl(PageHeader("Experiment"), Stepper())""",
+                    ),
+                    P(
+                        :class => "db-body text-[15px] leading-relaxed",
+                        "Each framework handles the server-to-browser split differently. Astro 5 and Next.js keep static markup on the server and place interactive widgets in separate component files, while SvelteKit keeps everything in one compact file and hydrates the whole route. Therapy.jl keeps plain server functions and ",
+                        Code(:class => "db-code", "@island"),
+                        " widgets together in one Julia file with no extra template syntax, compiling only the ",
+                        Code(:class => "db-code", "@island"),
+                        " block to WebAssembly. The honest trade-off is that deeply nested HTML is shorter to type in JSX or ",
+                        Code(:class => "db-code", ".svelte"),
+                        " files than in nested Julia function calls, and Astro lets teams mix React, Svelte, and SolidJS widgets inside the same site.",
+                    ),
+
+                    H3(:class => "db-title text-lg pt-2", "Pattern 2: Reactive Lists, Keyed Updates, and Row Selection"),
+                    tabbed_compare_box(
+                        "ergo-list-cmp",
+                        "Reactive list framework comparison",
+                        [
+                            (
+                                id = "solid",
+                                label = "SolidJS",
+                                lang = "jsx",
+                                code = """function SelectableList() {
+  const [items, setItems] = createSignal(initialItems());
+  const [selected, setSelected] = createSignal(0);
+  const isSelected = createSelector(selected);
+
+  return (
+    <ul>
+      <For each={items()}>
+        {(item) => (
+          <li classList={{ active: isSelected(item.id) }}>
+            <button onClick={() => setSelected(item.id)}>
+              {item.name}
+            </button>
+          </li>
+        )}
+      </For>
+    </ul>
+  );
+}""",
+                            ),
+                            (
+                                id = "svelte5",
+                                label = "Svelte 5",
+                                lang = "svelte",
+                                code = """<script>
+  let items = \$state(initialItems());
+  let selected = \$state(0);
+</script>
+
+<ul>
+  {#each items as item (item.id)}
+    <li class:active={selected === item.id}>
+      <button onclick={() => (selected = item.id)}>
+        {item.name}
+      </button>
+    </li>
+  {/each}
+</ul>""",
+                            ),
+                            (
+                                id = "react19",
+                                label = "React 19",
+                                lang = "jsx",
+                                code = """function SelectableList() {
+  const [items, setItems] = useState(initialItems);
+  const [selected, setSelected] = useState(0);
+
+  return (
+    <ul>
+      {items.map((item) => (
+        <li
+          key={item.id}
+          className={selected === item.id ? "active" : ""}
+        >
+          <button onClick={() => setSelected(item.id)}>
+            {item.name}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}""",
+                            ),
+                            (
+                                id = "leptos",
+                                label = "Leptos (Rust)",
+                                lang = "rust",
+                                code = """#[component]
+pub fn SelectableList() -> impl IntoView {
+    let (items, set_items) = signal(initial_items());
+    let (selected, set_selected) = signal(0i64);
+
+    view! {
+        <ul>
+            <For each=move || items.get() key=|item| item.id let:item>
+                <li class:active=move || selected.get() == item.id>
+                    <button on:click=move |_| set_selected.set(item.id)>
+                        {item.name}
+                    </button>
+                </li>
+            </For>
+        </ul>
+    }
+}""",
+                            ),
+                        ],
+                        "Therapy.jl (SelectableList.jl)",
+                        """@island function SelectableList()
+    items, set_items = create_signal(initial_items())
+    selected, set_selected = create_signal(Int64(0))
+    is_selected = create_selector(selected)
+
+    return Ul(
+        For(items; key = r -> r.id) do item
+            Li(
+                :class => BindClass(is_selected, item.id, "active", ""),
+                Button(
+                    :on_click => () -> set_selected(item.id),
+                    item.name,
+                ),
+            )
+        end,
+    )
+end""",
+                    ),
+                    P(
+                        :class => "db-body text-[15px] leading-relaxed",
+                        "Across reactive lists, Svelte 5 takes the fewest lines because its compiler turns plain variable assignments and template directives (",
+                        Code(:class => "db-code", "class:active"),
+                        ") into reactive updates automatically. React 19 uses ordinary ",
+                        Code(:class => "db-code", ".map()"),
+                        " calls, though updating ",
+                        Code(:class => "db-code", "selected"),
+                        " re-runs the component and compares virtual elements across the list unless rows are memoized separately. Therapy.jl sits closest to SolidJS and Rust's Leptos: it pairs ",
+                        Code(:class => "db-code", "create_signal"),
+                        ", ",
                         Code(:class => "db-code", "create_selector"),
-                        " updates only the previous and newly selected rows in constant time.",
+                        ", and keyed ",
+                        Code(:class => "db-code", "For"),
+                        " with explicit class bindings (",
+                        Code(:class => "db-code", "BindClass"),
+                        ") so the compiler can wire DOM updates ahead of time without a Virtual DOM or per-row runtime signal objects. That static design keeps compiled code fast and light on memory, with one clear ergonomic cost: reactive dependencies must be visible at compile time rather than created dynamically inside runtime loops.",
+                    ),
+
+                    H3(:class => "db-title text-lg pt-2", "The Exact Component Tested in Section 3.2"),
+                    P(
+                        :class => "db-body text-[15px] leading-relaxed",
+                        "That same keyed list pattern is what runs the 10,000-row table benchmark directly below, with no manual DOM calls and no JavaScript build step. Direct ",
+                        Code(:class => "db-code", "row.id"),
+                        " references inside click handlers compile to one shared listener on the table body, ",
+                        Code(:class => "db-code", "BindClass"),
+                        " updates the highlighted row class directly, and ",
+                        Code(:class => "db-code", "create_selector"),
+                        " touches only the previous and newly selected rows in constant time.",
                     ),
                     code_box(
                         """struct BenchRow
@@ -1331,7 +1784,7 @@ end""",
                     ),
                     P(
                         :class => "db-body text-[14.5px] leading-relaxed",
-                        "Two details in the full ",
+                        "Two implementation details in the full ",
                         A(
                             :href => "https://github.com/GroupTherapyOrg/Therapy.jl/blob/main/benchmarks/krausest_island.jl",
                             :target => "_blank",
@@ -1339,7 +1792,7 @@ end""",
                             :class => "db-link",
                             "benchmarks/krausest_island.jl",
                         ),
-                        " file are worth noting openly. First, the helper functions that create, update, swap, and remove rows use explicit pre-allocated arrays, ",
+                        " file are worth stating openly before looking at the timings in Section 3.2. First, the helper functions that create, update, swap, and remove rows use explicit pre-allocated arrays, ",
                         Code(:class => "db-code", "while"),
                         " copy loops, and a small inline random-number generator instead of higher-level helpers like ",
                         Code(:class => "db-code", "vcat"),
@@ -1352,25 +1805,6 @@ end""",
                         " on the server, whereas the client-only ",
                         Code(:class => "db-code", "krausest"),
                         " competitors generate that header inside their JavaScript or WebAssembly bundle.",
-                    ),
-                    P(
-                        :class => "db-body text-[15px] leading-relaxed",
-                        "Embedding a Pluto notebook is just as direct. Once ",
-                        Code(:class => "db-code", "Snapshot.jl"),
-                        " exports a notebook into a static HTML fragment and its compiled ",
-                        Code(:class => "db-code", ".islands/"),
-                        " folder, mounting it inside a page takes one call to a small helper component (",
-                        Code(:class => "db-code", "src/components/SnapshotNotebook.jl"),
-                        " in this site), with no iframe wrapper and full support for the site's fonts and theme:",
-                    ),
-                    code_box(
-                        """# Inside a Therapy.jl route using this site's SnapshotNotebook helper
-SnapshotNotebook(
-    joinpath(nb_dir, "basissim_ct_physics.fragment.html");
-    assets_base = "/notebooks-static",
-)""",
-                        "julia",
-                        "src/routes/software/index.jl",
                     ),
                 ),
 
@@ -1392,13 +1826,13 @@ SnapshotNotebook(
                     ),
                     P(
                         :class => "db-body text-[15px] leading-relaxed",
-                        "Once any framework edits a large table, Chrome spends most of the clock time laying out and painting HTML elements, which pulls total frame times close together. Looking only at each framework's own JavaScript or WebAssembly script CPU time shows where the architectures separate. Across the official suite, Therapy.jl led the entire table at ",
+                        "Once any framework edits a large table, Chrome spends most of the clock time laying out and painting HTML elements, which pulls total frame times close together. Looking only at framework execution time (each framework's own JavaScript or WebAssembly code running before Chrome lays out and paints the page) shows where the architectures separate. Across the official suite, Therapy.jl led the entire table at ",
                         Strong(:class => "text-[var(--text)]", "1.14x"),
                         ", ahead of hand-written JavaScript (1.23x), SolidJS (2.01x), C# NetWasm UI (2.18x), Svelte 5 (2.52x), Rust Leptos (3.52x), Vue 3 (3.84x), and React 19 (6.10x). To check whether batched row creation drove that result, our 10,000-row Chrome 158 ablation (",
                         Code(:class => "db-code", "benchmarks/run_keyed_cdp.mjs"),
                         ") compared the default batched build with the simpler per-row build (",
                         Code(:class => "db-code", "--no-batch"),
-                        "). Both builds stayed nearly identical in script time (14.08 ms batched compared with 14.21 ms unbatched) and total browser memory (13.45 MB compared with 13.34 MB).",
+                        "). Both builds stayed nearly identical in framework execution time (14.08 ms batched compared with 14.21 ms unbatched) and total browser memory (13.45 MB compared with 13.34 MB).",
                     ),
                     P(
                         :class => "db-body text-[15px] leading-relaxed",
@@ -1431,7 +1865,7 @@ SnapshotNotebook(
                                     Symbol("data-active") => "true",
                                     Symbol("aria-pressed") => "true",
                                     :class => "db-viz-tab",
-                                    "Weighted Frame Time",
+                                    "Total Frame Time",
                                 ),
                                 Button(
                                     :type => "button",
@@ -1439,7 +1873,7 @@ SnapshotNotebook(
                                     Symbol("data-active") => "false",
                                     Symbol("aria-pressed") => "false",
                                     :class => "db-viz-tab",
-                                    "Script CPU Time",
+                                    "Framework Code Time",
                                 ),
                                 Button(
                                     :type => "button",
@@ -1460,7 +1894,7 @@ SnapshotNotebook(
                         ),
                         render_metric_bars(
                             "cpu",
-                            "Official krausest weighted geometric mean of script or WebAssembly CPU time excluding layout and paint (lower is faster).",
+                            "Official krausest weighted geometric mean of framework execution time excluding Chrome layout and paint (lower is faster).",
                             cpu_items,
                             6.50;
                             visible = false,
@@ -1476,7 +1910,7 @@ SnapshotNotebook(
                         P(
                             :class => "text-xs db-muted pt-2 border-t border-[var(--hairline)] leading-relaxed",
                             Strong(:class => "text-[var(--text)]", "Figure 2. Official krausest/js-framework-benchmark results (PR #2181) in Google Chrome 158 (Apple Silicon, official throttling and weights). "),
-                            "Hand-written JavaScript (dark ink, 1.04x) appears first alongside Therapy.jl v0.5.0 (cobalt, 1.09x frame and 1.14x script CPU), with six peer frameworks in grey. Use the buttons above to switch between weighted frame time, script CPU time, and 10,000-row total browser memory.",
+                            "Hand-written JavaScript (dark ink, 1.04x) appears first alongside Therapy.jl v0.5.0 (cobalt, 1.09x total frame and 1.14x framework code time), with six peer frameworks in grey. Use the buttons above to switch between total frame time, framework code time (excluding browser layout and paint), and 10,000-row total browser memory.",
                         ),
                     ),
 
@@ -1486,7 +1920,7 @@ SnapshotNotebook(
                         P(
                             :class => "text-xs db-muted leading-relaxed",
                             Strong(:class => "text-[var(--text)]", "Table 1. Official Keyed Table Benchmark Summary (Google Chrome 158, Apple Silicon, official webdriver-ts throttling and weights). "),
-                            "Rows are sorted by Frame Geo (official weighted geometric mean relative to fastest per operation, lower is faster). Therapy.jl is highlighted in cobalt, and the lowest value in each column is bold. Create 1k and Create 10k show mean ± SD in milliseconds. 1k Mem (UA) reports official krausest total browser memory after 1,000 rows, and 10k Mem (UA) reports the matching Chrome 158 total browser memory after 10,000 rows (including Blink DOM and Rust or C# linear Wasm). On cold first paint (startup-ci), SolidJS (38.3 ms) and Svelte 5 (41.6 ms) led Therapy.jl (76.7 ms), ahead of Vue 3 (100.3 ms), React 19 (204.0 ms), Leptos (249.5 ms), and NetWasm UI (468.1 ms).",
+                            "Rows are sorted by Frame Geo (official weighted geometric mean of total click-to-paint time, lower is faster). Framework Geo isolates each framework's own code execution time before Chrome lays out and paints the page. Therapy.jl is highlighted in cobalt, and the lowest value in each column is bold. Create 1k and Create 10k show mean ± SD in milliseconds. 1k Mem (UA) reports official krausest total browser memory after 1,000 rows, and 10k Mem (UA) reports the matching Chrome 158 total browser memory after 10,000 rows (including Blink DOM and Rust or C# linear Wasm). On cold first paint (startup-ci), SolidJS (38.3 ms) and Svelte 5 (41.6 ms) led Therapy.jl (76.7 ms), ahead of Vue 3 (100.3 ms), React 19 (204.0 ms), Leptos (249.5 ms), and NetWasm UI (468.1 ms).",
                         ),
                         Div(
                             :style => "overflow-x:auto;border:1px solid var(--hairline-strong);background:var(--surface);border-radius:0.5rem;",
@@ -1497,7 +1931,7 @@ SnapshotNotebook(
                                         :style => "border-bottom:1px solid var(--hairline-strong);text-align:left;",
                                         Th(:style => "padding:0.65rem 0.7rem;font-weight:600;color:var(--text);", "Framework"),
                                         Th(:style => "padding:0.65rem 0.5rem;text-align:right;font-weight:600;color:var(--text);white-space:nowrap;", "Frame Geo"),
-                                        Th(:style => "padding:0.65rem 0.5rem;text-align:right;font-weight:600;color:var(--text);white-space:nowrap;", "Script Geo"),
+                                        Th(:style => "padding:0.65rem 0.5rem;text-align:right;font-weight:600;color:var(--text);white-space:nowrap;", "Framework Geo"),
                                         Th(:style => "padding:0.65rem 0.5rem;text-align:right;font-weight:600;color:var(--text);white-space:nowrap;", "Create 1k (ms)"),
                                         Th(:style => "padding:0.65rem 0.5rem;text-align:right;font-weight:600;color:var(--text);white-space:nowrap;", "Create 10k (ms)"),
                                         Th(:style => "padding:0.65rem 0.5rem;text-align:right;font-weight:600;color:var(--text);white-space:nowrap;", "1k Mem (UA)"),
@@ -1922,7 +2356,23 @@ SnapshotNotebook(
                         Code(:class => "db-code", "DifferentialEquations.jl"),
                         " either show static output or connect to a live ",
                         Code(:class => "db-code", "PlutoSliderServer.jl"),
-                        " backend). Notice that this notebook is not trapped inside an iframe: it shares this site's fonts and dark mode, keeps its own inner table of contents, and recomputes its CT physics plots locally whenever you drag a slider.",
+                        " backend). Notice that this notebook is not trapped inside an iframe: it shares this site's fonts and dark mode, keeps its own inner table of contents, and recomputes its CT physics plots locally whenever you drag a slider. Once ",
+                        Code(:class => "db-code", "Snapshot.jl"),
+                        " exports the static HTML fragment and its compiled ",
+                        Code(:class => "db-code", ".islands/"),
+                        " folder, mounting it inside a route takes one call to this site's ",
+                        Code(:class => "db-code", "SnapshotNotebook"),
+                        " helper:",
+                    ),
+
+                    code_box(
+                        """# Inside a Therapy.jl route using this site's SnapshotNotebook helper
+SnapshotNotebook(
+    joinpath(nb_dir, "basissim_ct_physics.fragment.html");
+    assets_base = "/notebooks-static",
+)""",
+                        "julia",
+                        "src/routes/software/index.jl",
                     ),
 
                     # Figure 5: Live Snapshot.jl Embedded Pluto Notebook
@@ -1991,14 +2441,14 @@ SnapshotNotebook(
                     P(
                         :class => "db-body text-[15.5px] leading-relaxed",
                         Strong(:class => "text-[var(--text)]", "Why Therapy.jl is fast and light on memory. "),
-                        "Three design choices explain the speed and memory results in Section 3. First, Therapy.jl wires reactive updates at compile time and keeps table rows in one flat WebAssembly list, instead of creating per-row signal objects and click handlers while the page runs. That static design puts Therapy.jl ahead of every tested peer on script CPU time at 1.14x (ahead of VanillaJS at 1.23x, SolidJS at 2.01x, and Svelte 5 at 2.52x in Table 1). Second, WasmGC shares the browser's built-in garbage collector and browser strings directly (",
+                        "Three design choices explain the speed and memory results in Section 3. First, Therapy.jl wires reactive updates at compile time and keeps table rows in one flat WebAssembly list, instead of creating per-row signal objects and click handlers while the page runs. That static design puts Therapy.jl ahead of every tested peer on framework execution time at 1.14x (ahead of VanillaJS at 1.23x, SolidJS at 2.01x, and Svelte 5 at 2.52x in Table 1). Second, WasmGC shares the browser's built-in garbage collector and browser strings directly (",
                         Code(:class => "db-code", "wasm:js-string"),
                         "), keeping total browser tab memory at 2.33 MB for 1,000 rows and 13.45 MB for 10,000 rows (including shared Blink DOM layout memory), right alongside VanillaJS at 13.21 MB. On a single-island page, Therapy.jl also skips a JavaScript hydration runtime, shipping 3.25 KB compressed in total and staying flat at 3.31 KB for 10 reused instances (Tables 2 and 3). Third, total frame times stay close across the fastest frameworks (1.04x to 1.15x) because Chrome's layout and painting step takes most of the wall-clock time once any framework updates the page.",
                     ),
                     P(
                         :class => "db-body text-[15.5px] leading-relaxed",
                         Strong(:class => "text-[var(--text)]", "Where these gains actually matter. "),
-                        "Lower total browser memory, less script work, and small island downloads help most in three situations. On data-heavy pages, interactive plots, or older laptops and phones, cutting total tab memory by 32% to 57% at 10,000 rows compared with Leptos, SolidJS, Svelte 5, Vue 3, and React 19 leaves more headroom for the actual calculation and causes fewer garbage-collection pauses. On reading-heavy pages with one to six distinct islands (or any number of reused instances of one island), shipping static HTML plus a few kilobytes of compiled WebAssembly keeps initial downloads small. And when a widget runs pure Julia math (such as a physics model, a 3D plot, or a compatible Pluto notebook), compiling that code to WasmGC runs every slider move locally in the browser instead of paying for a live server and network round trips.",
+                        "Lower total browser memory, less framework execution time, and small island downloads help most in three situations. On data-heavy pages, interactive plots, or older laptops and phones, cutting total tab memory by 32% to 57% at 10,000 rows compared with Leptos, SolidJS, Svelte 5, Vue 3, and React 19 leaves more headroom for the actual calculation and causes fewer garbage-collection pauses. On reading-heavy pages with one to six distinct islands (or any number of reused instances of one island), shipping static HTML plus a few kilobytes of compiled WebAssembly keeps initial downloads small. And when a widget runs pure Julia math (such as a physics model, a 3D plot, or a compatible Pluto notebook), compiling that code to WasmGC runs every slider move locally in the browser instead of paying for a live server and network round trips.",
                     ),
                     P(
                         :class => "db-body text-[15.5px] leading-relaxed",
@@ -2330,7 +2780,7 @@ SnapshotNotebook(
                     H2(:class => "db-title text-2xl sm:text-3xl", "An Early Starting Point for Pure-Julia Web Apps"),
                     P(
                         :class => "db-body text-[15.5px] leading-relaxed",
-                        "WasmGC and JS String Builtins remove much of the runtime overhead that kept garbage-collected languages out of lightweight browser interfaces. By pairing server-rendered HTML with statically compiled islands, Therapy.jl v0.5.0 finishes right behind hand-written JavaScript on the official Chrome 158 table benchmark (1.09x weighted frame time, leading script CPU at 1.14x), matches VanillaJS on total 10,000-row browser memory (13.45 MB compared with 13.21 MB, saving 32% to 57% compared with Leptos, SolidJS, Svelte 5, Vue 3, and React 19), runs cleanly on Safari's WebKit 26.5 engine, and ships 3.25 KB single-island pages (3.31 KB for 10 reused instances). Those gains come with clear trade-offs: mature JavaScript frameworks still win on 10,000-row table bundle size and cold first paint, distinct multi-island scaling above 6 to 7 islands, Safari 10,000-row peak speed, and ecosystem depth. Together with Snapshot.jl v0.3.2 for compatible Pluto notebooks and WasmMakie.jl v0.3.2 for 164.5 KB interactive 3D plots, this stack is a practical early starting point for publishing interactive web pages straight from pure Julia.",
+                        "WasmGC and JS String Builtins remove much of the runtime overhead that kept garbage-collected languages out of lightweight browser interfaces. By pairing server-rendered HTML with statically compiled islands, Therapy.jl v0.5.0 finishes right behind hand-written JavaScript on the official Chrome 158 table benchmark (1.09x weighted frame time, leading framework execution time at 1.14x), matches VanillaJS on total 10,000-row browser memory (13.45 MB compared with 13.21 MB, saving 32% to 57% compared with Leptos, SolidJS, Svelte 5, Vue 3, and React 19), runs cleanly on Safari's WebKit 26.5 engine, and ships 3.25 KB single-island pages (3.31 KB for 10 reused instances). Those gains come with clear trade-offs: mature JavaScript frameworks still win on 10,000-row table bundle size and cold first paint, distinct multi-island scaling above 6 to 7 islands, Safari 10,000-row peak speed, and ecosystem depth. Together with Snapshot.jl v0.3.2 for compatible Pluto notebooks and WasmMakie.jl v0.3.2 for 164.5 KB interactive 3D plots, this stack is a practical early starting point for publishing interactive web pages straight from pure Julia.",
                     ),
                 ),
 
