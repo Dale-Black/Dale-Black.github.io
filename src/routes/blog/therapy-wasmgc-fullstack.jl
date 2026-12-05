@@ -1032,8 +1032,8 @@ document.addEventListener('click',function(e){
         nb_dir = joinpath(@__DIR__, "..", "..", "..", "notebooks-static")
         assets_base = site_href("/notebooks-static")
 
-        frame_items = [(label = r.label, val = r.frame, txt = "$(r.frame)x", kind = r.kind) for r in CHART_FWS]
-        cpu_items = [(label = r.label, val = r.cpu, txt = "$(r.cpu)x", kind = r.kind) for r in CHART_FWS]
+        frame_items = [(label = r.label, val = r.frame, txt = "$(fmt2(r.frame))x", kind = r.kind) for r in CHART_FWS]
+        cpu_items = [(label = r.label, val = r.cpu, txt = "$(fmt2(r.cpu))x", kind = r.kind) for r in CHART_FWS]
         mem_items = [(label = r.label, val = r.mem10k, txt = r.mem_txt, kind = r.kind) for r in CHART_FWS]
 
         PageWithTOC(
@@ -1121,7 +1121,7 @@ document.addEventListener('click',function(e){
                     ),
                     P(
                         :class => "db-body text-[15.5px] leading-relaxed",
-                        "Over the last few years, web frameworks have worked hard to strip away that overhead, using different strategies for different jobs. Server-side rendering sends ready-to-read HTML on the first request so visitors view content right away. Tools like HTMX avoid client compilers altogether when interactions can simply ask a server for fresh HTML. For interactions that should run locally in the browser without waiting on a server, Astro's islands pattern keeps static text as plain HTML and sends code only for the interactive pieces. Alongside that, fine-grained signals (used by SolidJS, Svelte 5, Vue, Angular, and Rust's Leptos) update only the exact text or attribute that changed instead of comparing whole page trees.",
+                        "Over the last few years, web frameworks have worked hard to strip away that overhead, using different strategies for different jobs. Server-side rendering sends ready-to-read HTML on the first request so visitors view content right away. Tools like HTMX avoid client compilers altogether when interactions can simply ask a server for fresh HTML. For interactions that should run locally in the browser without waiting on a server, Astro's islands pattern keeps static text as plain HTML and sends code only for the interactive pieces. Alongside that, fine-grained signal frameworks (such as SolidJS, Svelte 5, and Rust's Leptos) update only the exact text or attribute that changed instead of comparing virtual page trees.",
                     ),
                     P(
                         :class => "db-body text-[15.5px] leading-relaxed",
@@ -1957,7 +1957,7 @@ end""",
                         P(
                             :class => "text-xs db-muted leading-relaxed",
                             Strong(:class => "text-[var(--text)]", "Table 1. Official Keyed Table Benchmark Summary (Google Chrome 158, Apple Silicon, official webdriver-ts throttling and weights). "),
-                            "Rows are sorted by Frame Geo (official weighted geometric mean of total click-to-paint time, lower is faster). Framework Geo isolates each framework's own code execution time before Chrome lays out and paints the page. Therapy.jl is highlighted in cobalt, and the lowest value in each column is bold. Create 1k and Create 10k show mean ± SD in milliseconds. 1k Mem (UA) reports official krausest total browser memory after 1,000 rows, and 10k Mem (UA) reports the matching Chrome 158 total browser memory after 10,000 rows (including Blink DOM and Rust or C# linear Wasm). On cold first paint (startup-ci), SolidJS (38.3 ms) and Svelte 5 (41.6 ms) led Therapy.jl (76.7 ms), ahead of Vue 3 (100.3 ms), React 19 (204.0 ms), Leptos (249.5 ms), and NetWasm UI (468.1 ms).",
+                            "Rows are sorted by Frame Geo (official weighted geometric mean of total click-to-paint time, lower is faster). Framework Geo isolates each framework's own code execution time before Chrome lays out and paints the page. Therapy.jl is highlighted in cobalt, and the lowest value in each column is bold. Create 1k and Create 10k show median ± IQR in milliseconds. 1k Mem (UA) reports official krausest total browser memory after 1,000 rows, and 10k Mem (UA) reports the matching Chrome 158 total browser memory after 10,000 rows (including Blink DOM and Rust or C# linear Wasm). On cold first paint (43_first-paint), SolidJS (38.3 ms), Svelte 5 (41.6 ms), and VanillaJS (49.1 ms) led Therapy.jl (76.7 ms), ahead of Vue 3 (100.3 ms), React 19 (204.0 ms), Leptos (249.5 ms), and NetWasm UI (468.1 ms).",
                         ),
                         Div(
                             :style => "overflow-x:auto;border:1px solid var(--hairline-strong);background:var(--surface);border-radius:0.5rem;",
@@ -1995,11 +1995,11 @@ end""",
                                                 ),
                                                 Td(
                                                     :style => "padding:0.55rem 0.5rem;text-align:right;font-family:var(--font-mono);white-space:nowrap;" * (r.frame_geo == 1.04 ? "font-weight:700;color:var(--text);" : "color:var(--text-2);"),
-                                                    "$(r.frame_geo)x",
+                                                    "$(fmt2(r.frame_geo))x",
                                                 ),
                                                 Td(
                                                     :style => "padding:0.55rem 0.5rem;text-align:right;font-family:var(--font-mono);white-space:nowrap;" * (r.cpu_geo == 1.14 ? "font-weight:700;color:var(--text);" : "color:var(--text-2);"),
-                                                    "$(r.cpu_geo)x",
+                                                    "$(fmt2(r.cpu_geo))x",
                                                 ),
                                                 Td(
                                                     :style => "padding:0.55rem 0.5rem;text-align:right;font-family:var(--font-mono);white-space:nowrap;" * (c1k_val == 19.5 ? "font-weight:700;color:var(--text);" : "color:var(--text-2);"),
@@ -2947,7 +2947,7 @@ node benchmarks/run_cross_browser.mjs""",
                         P(
                             :class => "text-sm db-body leading-relaxed",
                             Strong(:class => "text-[var(--text)]", "Use of AI tools and demo disclaimer. "),
-                            "AI tools were used to assist in preparing this post, its associated software, and the benchmark harness. The author reviewed every part of the text, code, and reported benchmark measurements and takes full responsibility for the content. In addition, AI tools were used to generate much of the illustrative toy notebooks and interactive demo figures shown in this post and across the site (such as the embedded CT physics notebook and 3D branching vessel visualization). Those demos are simplified examples meant for interactive visualization and software illustration, and were not verified with the rigor of a research study or clinical tool.",
+                            "AI coding tools helped with much of the software, benchmark scripts, and writing for this post. I guided the design, ran the benchmarks, and checked the main results and demos, though as a fast-moving solo project there could still be small bugs or details I missed, and corrections or pull requests are always welcome. AI tools also helped put together the illustrative toy notebooks and interactive demo figures shown in this post and across the site (such as the embedded CT physics notebook and 3D branching vessel visualization). Those demos are simplified examples meant for interactive visualization and software illustration, and were not verified with the rigor of a research study or clinical tool.",
                         ),
                     ),
                 ),
