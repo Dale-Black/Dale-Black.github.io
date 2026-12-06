@@ -1,5 +1,5 @@
 ### A Pluto.jl notebook ###
-# v0.20.28
+# v1.1.0
 
 #> [frontmatter]
 #> title = "Polychromatic CT Physics & Basis VMI"
@@ -222,7 +222,7 @@ WasmMakie = "782397d3-b2e0-4093-86f4-3070b4a5c6bd"
 
 [compat]
 PlutoUI = "~0.7.84"
-WasmMakie = "~0.3.0"
+WasmMakie = "~0.3.3"
 """
 
 # ╔═╡ 00000000-0000-0000-0000-000000000002
@@ -231,7 +231,7 @@ PLUTO_MANIFEST_TOML_CONTENTS = """
 
 julia_version = "1.12.7"
 manifest_format = "2.0"
-project_hash = "09716884f0de10305c23f2bdc4a4d8cadfe01955"
+project_hash = "b85486ad059a757e35b4434dc23512cc246c640e"
 
 [[deps.AbstractPlutoDingetjes]]
 git-tree-sha1 = "e71ee7b4aa06b045259a7d6101e1cb45ad140bce"
@@ -464,21 +464,54 @@ version = "1.11.0"
 
 [[deps.WasmMakie]]
 deps = ["Base64", "WasmTarget"]
-git-tree-sha1 = "177383cef32f62e79813bcf9ad0ff0dd8bf8691b"
+git-tree-sha1 = "cca2596df86ca8cdaf11484097d7e401ad666628"
 uuid = "782397d3-b2e0-4093-86f4-3070b4a5c6bd"
-version = "0.3.0"
+version = "0.3.3"
 
     [deps.WasmMakie.extensions]
+    WasmMakiePlutoExt = "AbstractPlutoDingetjes"
     WasmMakieTherapyExt = "Therapy"
 
     [deps.WasmMakie.weakdeps]
+    AbstractPlutoDingetjes = "6e696c72-6542-2067-7265-42206c756150"
     Therapy = "b2c3d4e5-f6a7-8901-bcde-f12345678901"
 
 [[deps.WasmTarget]]
 deps = ["Binaryen_jll", "LinearAlgebra", "Random"]
-git-tree-sha1 = "53271062efb2c51bec3eaa29267f818a8c9d5495"
+git-tree-sha1 = "2c2f335b99d15dc1b2451fb47a57f4f12911da9f"
 uuid = "9f3a1415-1112-405b-ae89-c61daf9872bd"
-version = "0.7.1"
+version = "0.8.0"
+
+    [deps.WasmTarget.extensions]
+    WasmTargetDiffEqBaseExt = "DiffEqBase"
+    WasmTargetFFTLExt = "FFTL"
+    WasmTargetFFTWFFTLExt = ["AbstractFFTs", "FFTW", "FFTL"]
+    WasmTargetImageFilteringExt = "ImageFiltering"
+    WasmTargetImageQualityIndexesExt = "ImageQualityIndexes"
+    WasmTargetLazyModulesExt = "LazyModules"
+    WasmTargetLinearSolveExt = "LinearSolve"
+    WasmTargetLoggingExt = "Logging"
+    WasmTargetPrintfExt = "Printf"
+    WasmTargetSciMLBaseExt = "SciMLBase"
+    WasmTargetSparseArraysExt = "SparseArrays"
+    WasmTargetStatisticsExt = "Statistics"
+    WasmTargetTOMLExt = "TOML"
+
+    [deps.WasmTarget.weakdeps]
+    AbstractFFTs = "621f4979-c628-5d54-868e-fcf4e3e8185c"
+    DiffEqBase = "2b5f629d-d688-5b77-993f-72d75c75574e"
+    FFTL = "b53ef638-a7f0-46a4-97a9-16ee08a896af"
+    FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
+    ImageFiltering = "6a3955dd-da59-5b1f-98d4-e7296123deb5"
+    ImageQualityIndexes = "2996bd0c-7a13-11e9-2da2-2f5ce47296a9"
+    LazyModules = "8cdb02fc-e678-4876-92c5-9defec4f444e"
+    LinearSolve = "7ed4a6bd-45f5-4d41-b270-4a48e9bafcae"
+    Logging = "56ddb016-857b-54e1-b83d-db4d58db5568"
+    Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+    SciMLBase = "0bca4576-84f4-4d90-8ffe-ffa030f20462"
+    SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
+    Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+    TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 
 [[deps.Zlib_jll]]
 deps = ["Libdl"]
