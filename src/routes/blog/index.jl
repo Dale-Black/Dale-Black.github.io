@@ -18,7 +18,7 @@ function ()
                 :class => "py-8 border-b border-[var(--hairline)] space-y-3",
                 Div(
                     :class => "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono db-muted",
-                    Span("December 5, 2026"),
+                    Span("December 9, 2026"),
                     Span("·"),
                     Span("18 min read"),
                     Span("·"),
@@ -34,7 +34,7 @@ function ()
                 ),
                 P(
                     :class => "db-body text-[15px]",
-                    "*Intentionally hyperbolic headline, with the honest caveat right up front. On official Chrome 158 table benchmarks (PR #2181), Therapy.jl v0.5.0 finishes right behind hand-written JavaScript (1.09x weighted frame time, 1.14x framework execution time excluding browser paint), matches VanillaJS on total browser memory at 10,000 rows (13.45 MB), runs cleanly on Safari (WebKit 26.5), and loads a one-counter page in 3.25 KB, alongside live Pluto notebooks (Snapshot.jl), a 91.7 KB interactive 3D plot (WasmMakie.jl), live database sync (Recall.jl), and static publishing on snapshot.show.",
+                    "*Intentionally hyperbolic headline, with the honest caveat right up front. On official Chrome 158 table benchmarks (PR #2181), Therapy.jl v0.5.0 finishes right behind hand-written JavaScript (1.09x weighted frame time, 1.14x framework execution time excluding browser paint), matches VanillaJS on total browser memory at 10,000 rows (13.45 MB), runs cleanly on Safari (WebKit 26.5), and loads a one-counter page in 3.25 KB, alongside live Pluto notebooks (Snapshot.jl), a 92.5 KB interactive 3D plot (WasmMakie.jl), live database sync (Recollect.jl), and static publishing on snapshot.show.",
                 ),
                 Div(
                     :class => "pt-1",

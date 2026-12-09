@@ -8,7 +8,7 @@ WasmMakie = "782397d3-b2e0-4093-86f4-3070b4a5c6bd"
 WasmTarget = "9f3a1415-1112-405b-ae89-c61daf9872bd"
 
 [compat]
-Therapy = "0.5.1 - 1"
+Therapy = "0.5.3 - 1"
 WasmMakie = "0.3.3 - 1"
-WasmTarget = "0.8 - 1"
-julia = "~1.12, ~1.13"
+WasmTarget = "0.8.1 - 1"
+julia = "1.12"

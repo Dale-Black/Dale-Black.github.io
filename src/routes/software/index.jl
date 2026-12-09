@@ -65,10 +65,10 @@ let
             repo = "https://github.com/GroupTherapyOrg/WasmTarget.jl",
         ),
         (
-            name = "Recall.jl",
+            name = "Recollect.jl",
             desc = "Adds typed database tables, queries, and live browser sync over WebSockets for Therapy.jl apps backed by SQLite or PostgreSQL.",
-            docs = "",
-            repo = "https://github.com/GroupTherapyOrg/Recall.jl",
+            docs = "https://grouptherapyorg.github.io/Recollect.jl/",
+            repo = "https://github.com/GroupTherapyOrg/Recollect.jl",
         ),
     ]
 

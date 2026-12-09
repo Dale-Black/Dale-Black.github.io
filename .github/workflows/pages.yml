@@ -26,7 +26,7 @@ jobs:
         with:
           julia-version: '1.12'
           project: .
-          require-packages: 'Therapy>=0.5.1,WasmMakie>=0.3.3,WasmTarget>=0.8.0'
+          require-packages: 'Therapy>=0.5.3,WasmMakie>=0.3.3,WasmTarget>=0.8.1'
 
       - name: Build Therapy.jl site
         uses: GroupTherapyOrg/actions/build-site@v1
@@ -42,6 +42,8 @@ jobs:
           test -s dist/_therapy/islands/basisctsim.wasm
           test -s dist/_therapy/islands/mmdheatmap.wasm
           test -s dist/_therapy/islands/darkmodetoggle.wasm
+          test -s dist/demos/play-snapshot.mp4
+          test -s dist/demos/play-snapshot.jpg
           test -s dist/index.html
           test -s dist/software/index.html
           test -s dist/blog/index.html

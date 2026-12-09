@@ -59,6 +59,11 @@ if isdir(notebooks_dir)
     Therapy.staticfiles(app, notebooks_dir, "notebooks-static")
 end
 
+demos_dir = joinpath(@__DIR__, "public", "demos")
+if isdir(demos_dir)
+    Therapy.staticfiles(app, demos_dir, "demos")
+end
+
 Therapy.run(app)
 
 # Version stylesheet URL on build so browsers never mix cached CSS with new HTML.
